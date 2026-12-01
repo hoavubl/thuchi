@@ -18,19 +18,19 @@
  --bg:#f4f3f0;--surface:#fcfcfb;--line:#e6e4df;--track:#ecebe7;
  --text:#0b0b0b;--text2:#52514e;--muted:#7a7873;
  --accent:#2a78d6;--accent-soft:#cde2fb;--crit:#d03b3a;--crit-soft:#fbe4e3;--good:#1a8a4a;--warn:#b26b00;
- --note-bg:#fff6e0;--note-line:#eda100;
+ --note-bg:#fff6e0;--note-line:#eda100;--unused:#dcdad4;
  --sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
  --bg:#121211;--surface:#1a1a19;--line:#2e2e2c;--track:#2a2a28;
  --text:#f0efec;--text2:#c3c2b7;--muted:#97968e;
  --accent:#3987e5;--accent-soft:#1c3a5e;--crit:#e66767;--crit-soft:#3a2020;--good:#3cbf73;--warn:#e0a040;
- --note-bg:#2d2614;--note-line:#c98500;}}
+ --note-bg:#2d2614;--note-line:#c98500;--unused:#4a4945;}}
 :root[data-theme="dark"]{
  --bg:#121211;--surface:#1a1a19;--line:#2e2e2c;--track:#2a2a28;
  --text:#f0efec;--text2:#c3c2b7;--muted:#97968e;
  --accent:#3987e5;--accent-soft:#1c3a5e;--crit:#e66767;--crit-soft:#3a2020;--good:#3cbf73;--warn:#e0a040;
- --note-bg:#2d2614;--note-line:#c98500;}
+ --note-bg:#2d2614;--note-line:#c98500;--unused:#4a4945;}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{background:var(--bg)}
 body{color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:calc(14px + var(--st)) calc(14px + var(--sr)) calc(84px + var(--sb)) calc(14px + var(--sl));-webkit-text-size-adjust:100%}
@@ -48,6 +48,23 @@ h1{font-size:21px;font-weight:650;letter-spacing:-.01em}
 .btn:disabled{opacity:.4;cursor:default}
 .btn.icon{width:38px;padding:0;font-size:17px;display:inline-grid;place-items:center}
 select.mon{min-width:130px;flex:1;max-width:200px}
+.range{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-6px 0 14px;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.range[hidden]{display:none}
+.range label{display:flex;align-items:center;gap:6px;color:var(--text2);font-size:13px;flex:1;min-width:140px}
+.range select.mon{max-width:none}
+.range .q{display:flex;gap:6px;flex-wrap:wrap;width:100%}
+.btn.sm2{height:32px;font-size:13px;padding:0 10px}
+.pie{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.pie svg{flex:0 0 auto;max-width:100%}
+.pie svg path.sl{cursor:pointer}
+.pleg{flex:1;min-width:230px;display:grid;grid-template-columns:1fr;gap:2px}
+.pleg button{display:flex;align-items:center;gap:8px;border:0;background:none;padding:5px 4px;border-radius:6px;text-align:left;cursor:pointer;font-size:13px;min-width:0}
+.pleg button:hover{background:var(--track)}
+.pleg .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pleg .v{color:var(--text2);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:12.5px}
+.pleg .v b{color:var(--text);font-weight:600}
+.pleg .v.neg b{color:var(--crit)}
+@media (min-width:1000px){.pleg{grid-template-columns:1fr 1fr;column-gap:18px}}
 .toggle{display:flex;align-items:center;gap:6px;color:var(--text2);font-size:13px;cursor:pointer}
 .toggle input{width:18px;height:18px;accent-color:var(--accent)}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
@@ -185,7 +202,13 @@ dialog .db{padding:14px 16px calc(14px + var(--sb));overflow:auto;max-height:inh
   <button class="btn icon" id="bPrev" aria-label="Previous month">‹</button>
   <select class="mon" id="sel" aria-label="Month"></select>
   <button class="btn icon" id="bNext" aria-label="Next month">›</button>
+  <button class="btn" id="bRange" aria-expanded="false">From… to…</button>
   <label class="toggle"><input type="checkbox" id="ex"> Hide iPhone &amp; US trip one-offs</label>
+ </div>
+ <div class="range" id="rangeRow" hidden>
+  <label>From <select class="mon" id="rFrom" aria-label="From month"></select></label>
+  <label>To <select class="mon" id="rTo" aria-label="To month"></select></label>
+  <div class="q"><button class="btn sm2" data-q="3">Last 3 months</button><button class="btn sm2" data-q="6">Last 6 months</button><button class="btn sm2" data-q="12">Last 12 months</button><button class="btn sm2" data-q="y">This year</button></div>
  </div>
 
  <div class="tiles">
@@ -200,6 +223,13 @@ dialog .db{padding:14px 16px calc(14px + var(--sb));overflow:auto;max-height:inh
    <div class="legend"><span><i style="background:var(--accent)"></i>Under cap</span><span><i style="background:var(--crit)"></i>Over cap</span><span><i class="ln" style="background:var(--text2)"></i>500 cap</span></div></div>
   <div id="trend"></div>
   <div class="foot">Tap a column to open that month. Very tall columns are cut with a break mark; the label shows the real total.</div>
+ </div>
+
+ <div class="panel">
+  <div class="ph"><h2 id="pieTitle">Share by category</h2>
+   <div class="legend"><span><i style="background:var(--accent)"></i>Spent (category colour)</span><span><i style="background:var(--unused)"></i>Allocated, not used yet</span></div></div>
+  <div class="pie" id="pie"></div>
+  <div class="foot">Each slice is a category's allocation for the period; the coloured part is what you spent, grey is what is still unused. A category over its limit shows only colour, outlined in red. Tap a slice to see its expenses.</div>
  </div>
 
  <div class="cols">
@@ -363,9 +393,11 @@ function monthLimit(m,c,l){
  return spent>g.cap?g.cap*l/base:(o[c]||0)+(g.cap-spent)*l/base;
 }
 const lim=(P,c,l)=>P.ms.reduce((a,m)=>a+monthLimit(m,c,l),0);
-let cur=todayIso().slice(0,7),excl=false,openCat=null,showAll=false;
+let cur=todayIso().slice(0,7),excl=false,openCat=null,showAll=false,rangeOpen=false;
+const isRange=c=>/^\d{4}-\d{2}~\d{4}-\d{2}$/.test(c);
+function setRange(a,b){if(a>b)[a,b]=[b,a];cur=a===b?a:a+"~"+b;openCat=null;saveUi();render()}
 function period(){
- const ms=cur==="all"?MONTHS:[cur];
+ const ms=cur==="all"?MONTHS:isRange(cur)?MONTHS.filter(m=>m>=cur.slice(0,7)&&m<=cur.slice(8)):[cur];
  const sp={};let n=0,inc=0;
  ms.forEach(m=>{const r=monthSpend(m);n+=r.n;for(const c in r.o)sp[c]=(sp[c]||0)+r.o[c];inc+=INCOME[m]||0});
  return{ms,sp,n,inc};
@@ -377,17 +409,18 @@ function render(){
  if(view==="list")return renderList();
  if(view==="set")return renderSet();
  if(!MONTHS.length){$("subline").textContent=D?"No expenses yet.":"Not connected yet.";["kSpend","kLeft","kOver","kInc"].forEach(i=>$(i).textContent="–");$("tbody").innerHTML="";$("bigBody").innerHTML="";$("trend").innerHTML="";return}
- if(cur!=="all"&&!MONTHS.includes(cur))cur=MONTHS[MONTHS.length-1];
- const P=period(),k=P.ms.length,cap=CAP*k;
+ if(cur!=="all"&&!isRange(cur)&&!MONTHS.includes(cur))cur=MONTHS[MONTHS.length-1];
+ if(isRange(cur)&&!period().ms.length)cur=MONTHS[MONTHS.length-1];
+ const P=period(),k=P.ms.length,cap=CAP*k,multi=cur==="all"||isRange(cur);
  const total=CATS.reduce((a,[c])=>a+(P.sp[c]||0),0);
- const name=cur==="all"?`All ${k} months with data`:lab(cur);
- $("subline").textContent=cur==="all"?`${lab(MONTHS[0])} to ${lab(MONTHS[MONTHS.length-1])} · ${k} months with receipts`:name;
+ const name=cur==="all"?`All ${k} months with data`:isRange(cur)?`${lab(cur.slice(0,7))} to ${lab(cur.slice(8))}`:lab(cur);
+ $("subline").textContent=multi?`${lab(P.ms[0])} to ${lab(P.ms[k-1])} · ${k} month${k>1?"s":""} with receipts`:name;
  $("kSpend").innerHTML=`${f2(total)} <small>BND</small>`;
  $("kSpendFt").textContent=`${P.n.toLocaleString()} transactions`;
  const left=cap-total,lv=$("kLeft");
  $("kCapLbl").textContent=left>=0?`Left under ${f0(cap)} cap`:`Over the ${f0(cap)} cap`;
  lv.innerHTML=`${left<0?"⚠ ":""}${f2(Math.abs(left))} <small>BND</small>`;lv.className="val "+(left<0?"crit":"good");
- let lf=cur==="all"?`500 × ${k} months · avg ${f2(total/k)} a month`:`${Math.round(total/cap*100)}% of the monthly cap used`;
+ let lf=multi?`500 × ${k} months · avg ${f2(total/k)} a month`:`${Math.round(total/cap*100)}% of the monthly cap used`;
  if(cur===todayIso().slice(0,7)&&left>0){const d=new Date(),dl=new Date(d.getFullYear(),d.getMonth()+1,0).getDate()-d.getDate()+1;lf+=` · ${f2(left/dl)} a day left`}
  $("kLeftFt").textContent=lf;
  const over=CATS.filter(([c,l])=>(P.sp[c]||0)>lim(P,c,l)+0.004);
@@ -406,9 +439,13 @@ function render(){
  $("bigBody").innerHTML=big.length?big.map(t=>`<tr class="tx" data-k="${key(t)}" tabindex="0"><td class="d">${dmy(t[1])}</td><td><span class="sw" style="background:${col(t[4])}"></span>${esc(t[5])}<div class="mut">${esc(t[4])}${t[11]?" · "+esc(t[11]):""}${isOneoff(t)?" · one-off":""}</div></td><td class="r">${f2(t[10])}</td><td class="r edit" aria-hidden="true">Edit</td></tr>`).join(""):`<tr><td class="empty">No single item of ${BIG_MIN} BND or more in ${name}.</td></tr>`;
  wireTable();
  $("bAll").classList.toggle("active",cur==="all");
- const sel=$("sel");sel.value=cur==="all"?"":cur;
- const i=MONTHS.indexOf(cur);
- $("bPrev").disabled=cur!=="all"&&i<=0;$("bNext").disabled=cur==="all"||i>=MONTHS.length-1;
+ const sel=$("sel");sel.value=multi?"":cur;
+ const i=MONTHS.indexOf(isRange(cur)?cur.slice(0,7):cur),j=isRange(cur)?MONTHS.indexOf(cur.slice(8)):i;
+ $("bPrev").disabled=cur!=="all"&&i<=0;$("bNext").disabled=cur==="all"||j>=MONTHS.length-1;
+ $("bRange").classList.toggle("active",isRange(cur));$("bRange").setAttribute("aria-expanded",rangeOpen);$("rangeRow").hidden=!rangeOpen;
+ $("rFrom").value=multi?P.ms[0]:cur;$("rTo").value=multi?P.ms[k-1]:cur;
+ $("pieTitle").textContent=`${name}: share by category`;
+ drawPie(P);
  drawTrend();
 }
 const key=t=>t[0]<0?"p:"+t[14]:String(t[0]);
@@ -444,7 +481,7 @@ function drawTrend(){
  for(let v=0;v<=ymax;v+=step)s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${v.toLocaleString()}</text>`;
  all.forEach((m,i)=>{
   const cx=pl+sx*i+sx/2,v=tot[i];
-  if(m===cur)s+=`<rect x="${pl+sx*i+1}" y="${pt-16}" width="${sx-2}" height="${H-pt-pb+16}" fill="var(--accent-soft)" opacity=".55" rx="4"/>`;
+  if(m===cur||(isRange(cur)&&m>=cur.slice(0,7)&&m<=cur.slice(8)))s+=`<rect x="${pl+sx*i+1}" y="${pt-16}" width="${sx-2}" height="${H-pt-pb+16}" fill="var(--accent-soft)" opacity=".55" rx="4"/>`;
   if(v!=null&&v>0){
    const top=y(v),h=y(0)-top,r=Math.min(4,h),x=cx-bw/2,c=v>CAP?"var(--crit)":"var(--accent)";
    s+=`<path d="M${x},${y(0)}V${top+r}Q${x},${top} ${x+r},${top}H${x+bw-r}Q${x+bw},${top} ${x+bw},${top+r}V${y(0)}Z" fill="${c}"/>`;
@@ -469,9 +506,36 @@ function drawTrend(){
   h.addEventListener("mouseleave",()=>tt.style.display="none");
   h.addEventListener("click",()=>{tt.style.display="none";if(AGG[m]){cur=m;openCat=null;saveUi();render()}});
  });
- if(cur!=="all"){const i=all.indexOf(cur);box.scrollLeft=Math.max(0,pl+sx*i-box.clientWidth/2)}
+ if(cur!=="all"){const i=all.indexOf(isRange(cur)?cur.slice(8):cur);box.scrollLeft=Math.max(0,pl+sx*i-box.clientWidth/2)}
+}
+function arc(cx,cy,r0,r1,a0,a1){
+ if(a1-a0>=Math.PI*2-1e-6)a1=a0+Math.PI*2-1e-4;
+ const p=(r,a)=>`${(cx+r*Math.sin(a)).toFixed(2)},${(cy-r*Math.cos(a)).toFixed(2)}`,lg=a1-a0>Math.PI?1:0;
+ return `M${p(r1,a0)}A${r1},${r1} 0 ${lg} 1 ${p(r1,a1)}L${p(r0,a1)}A${r0},${r0} 0 ${lg} 0 ${p(r0,a0)}Z`;
+}
+function drawPie(P){
+ const rows=CATS.map(([c,l,cl])=>{const s=Math.max(P.sp[c]||0,0),L=Math.max(lim(P,c,l),0);return{c,cl,s,L,size:Math.max(s,L)}}).filter(r=>r.size>0.004);
+ const tot=rows.reduce((a,r)=>a+r.size,0),spent=rows.reduce((a,r)=>a+r.s,0),unused=rows.reduce((a,r)=>a+Math.max(r.L-r.s,0),0);
+ const S=220,cx=S/2,cy=S/2,r1=S/2-4,r0=r1*0.58;
+ let svg=`<svg width="${S}" height="${S}" viewBox="0 0 ${S} ${S}" role="img" aria-label="Share of spending and allocation by category">`;
+ if(!tot)svg+=`<circle cx="${cx}" cy="${cy}" r="${(r0+r1)/2}" fill="none" stroke="var(--unused)" stroke-width="${r1-r0}"/>`;
+ let a=0;
+ for(const r of rows){
+  const span=r.size/tot*Math.PI*2,mid=a+span*(r.s/r.size),over=r.s>r.L+0.004,dc=esc(r.c);
+  const tip=`${dc}: spent ${f2(r.s)} of ${f2(r.L)} BND${over?" (over)":""}`;
+  if(r.s>0)svg+=`<path class="sl" data-c="${dc}" d="${arc(cx,cy,r0,r1,a,mid)}" fill="${r.cl}" stroke="${over?"var(--crit)":"var(--surface)"}" stroke-width="${over?2:1.5}"><title>${tip}</title></path>`;
+  if(r.L-r.s>0.004)svg+=`<path class="sl" data-c="${dc}" d="${arc(cx,cy,r0,r1,mid,a+span)}" fill="var(--unused)" stroke="var(--surface)" stroke-width="1.5"><title>${tip}</title></path>`;
+  a+=span;
+ }
+ const cap=CAP*P.ms.length,pct=cap?Math.round(spent/cap*100):0;
+ svg+=`<text x="${cx}" y="${cy-8}" text-anchor="middle" font-size="20" font-weight="650" fill="${spent>cap?"var(--crit)":"var(--text)"}">${f0(spent)}</text><text x="${cx}" y="${cy+10}" text-anchor="middle" font-size="11.5" fill="var(--text2)">of ${f0(cap)} BND</text><text x="${cx}" y="${cy+26}" text-anchor="middle" font-size="11.5" fill="var(--muted)">${pct}% used</text></svg>`;
+ const leg=[...rows].sort((x,y)=>y.s-x.s).map(r=>{const over=r.s>r.L+0.004,sh=spent?Math.round(r.s/spent*100):0;
+  return `<button data-c="${esc(r.c)}"><span class="sw" style="background:${r.cl}"></span><span class="n">${esc(r.c)}</span><span class="v${over?" neg":""}"><b>${f2(r.s)}</b> / ${f0(r.L)} · ${sh}%</span></button>`}).join("");
+ $("pie").innerHTML=svg+`<div class="pleg">${leg}<div class="mut" style="padding:6px 4px 0;font-size:12px">Unused allocation: ${f2(unused)} BND · % = share of spending</div></div>`;
+ $("pie").querySelectorAll("[data-c]").forEach(el=>el.onclick=()=>{openCat=el.dataset.c;showAll=false;render();const tr=document.querySelector(`#tbody tr.cat[data-c="${CSS.escape(openCat)}"]`);if(tr)tr.scrollIntoView({behavior:"smooth",block:"start"})});
 }
 function buildSelect(){
+ const opts=[...MONTHS].reverse().map(m=>`<option value="${m}">${lab(m)}</option>`).join("");$("rFrom").innerHTML=opts;$("rTo").innerHTML=opts;
  $("sel").innerHTML=`<option value="" disabled>Pick a month</option>`+[...new Set(MONTHS.map(m=>m.slice(0,4)))].reverse().map(y=>`<optgroup label="${y}">`+MONTHS.filter(m=>m.startsWith(y)).reverse().map(m=>`<option value="${m}">${lab(m)}</option>`).join("")+`</optgroup>`).join("");
 }
 function banner(){
@@ -623,8 +687,13 @@ dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
 // ---------- wiring ----------
 $("sel").onchange=()=>{cur=$("sel").value;openCat=null;saveUi();render()};
 $("bAll").onclick=()=>{cur="all";openCat=null;saveUi();render()};
-$("bPrev").onclick=()=>{cur=cur==="all"?MONTHS[MONTHS.length-1]:MONTHS[MONTHS.indexOf(cur)-1];openCat=null;saveUi();render()};
-$("bNext").onclick=()=>{const i=MONTHS.indexOf(cur);if(i<MONTHS.length-1){cur=MONTHS[i+1];openCat=null;saveUi();render()}};
+$("bPrev").onclick=()=>{if(isRange(cur)){const i=MONTHS.indexOf(cur.slice(0,7)),j=MONTHS.indexOf(cur.slice(8));if(i>0)return setRange(MONTHS[i-1],MONTHS[j-1]);return}cur=cur==="all"?MONTHS[MONTHS.length-1]:MONTHS[MONTHS.indexOf(cur)-1];openCat=null;saveUi();render()};
+$("bNext").onclick=()=>{if(isRange(cur)){const i=MONTHS.indexOf(cur.slice(0,7)),j=MONTHS.indexOf(cur.slice(8));if(j<MONTHS.length-1)return setRange(MONTHS[i+1],MONTHS[j+1]);return}const i=MONTHS.indexOf(cur);if(i<MONTHS.length-1){cur=MONTHS[i+1];openCat=null;saveUi();render()}};
+$("bRange").onclick=()=>{rangeOpen=!rangeOpen;render()};
+$("rFrom").onchange=$("rTo").onchange=()=>setRange($("rFrom").value,$("rTo").value);
+document.querySelectorAll("#rangeRow [data-q]").forEach(b=>b.onclick=()=>{const q=b.dataset.q,last=MONTHS[MONTHS.length-1];
+ if(q==="y"){const y=todayIso().slice(0,4),ms=MONTHS.filter(m=>m.startsWith(y));if(ms.length)setRange(ms[0],ms[ms.length-1]);return}
+ setRange(MONTHS[Math.max(0,MONTHS.length-+q)],last)});
 $("ex").onchange=e=>{excl=e.target.checked;saveUi();render()};
 $("nDash").onclick=()=>show("dash");$("nList").onclick=()=>{listN=80;show("list")};$("nSet").onclick=()=>show("set");
 $("nAdd").onclick=()=>openForm(null);$("nSync").onclick=()=>sync();$("bRef").onclick=()=>sync();
@@ -643,7 +712,7 @@ addEventListener("online",()=>sync(true));
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&D&&Date.now()-D.at>5*60e3)sync(true)});
 if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 
-const ui=ls.get(K.ui,null);if(ui){if(ui.cur)cur=ui.cur;excl=!!ui.excl;$("ex").checked=excl}
+const ui=ls.get(K.ui,null);if(ui){if(ui.cur)cur=ui.cur;excl=!!ui.excl;rangeOpen=isRange(cur);$("ex").checked=excl}
 rebuild();buildSelect();fillLists();show(CFG?"dash":"set");if(CFG)sync(true);
 </script>
 </body>
