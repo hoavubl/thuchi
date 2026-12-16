@@ -336,10 +336,10 @@ let OUT=ls.get(K.out,[]);    // adds waiting to upload
 
 // ---------- same constants as the dashboard ----------
 let CAP=485; // sum of monthly limits (group caps + other Expense limits); Clothing moved to yearly 16/12/2026
-// Yearly budgets (NganSach Type "Yearly", limit per calendar year, outside the monthly cap)
-const YDEF=[["Clothing & Shopping",250],["Tech Devices",1000],["Travel",1000],["Subscriptions",250]];
+// Yearly budgets (NganSach Type "Yearly", outside the monthly cap). Limit per calendar year = cat.limit from Code.gs
+// (NganSach col N "Yearly Limit"); nothing is hardcoded here.
 let YCATS=[];
-const COLORS={"Food out":"#c4520a","Food cook":"#e67e22","Food fruit":"#f0a030","Food snack":"#f5c46e","Cafe networking":"#a1887f","Cafe working":"#6d4c41","Learning & Assistant":"#808000","Internet & Phone":"#8fb85c","Transport & Fuel":"#8a1a33","Health & Beauty":"#6c3483","Groceries":"#b48ccc","Clothing & Shopping":"#2980b9","Entertainment & Outdoors":"#e3b505","Gifts & Charity":"#b3b8bd","Miscellaneous":"#7f8c8d","Tech Devices":"#138d75","Travel":"#ca6f1e","Subscriptions":"#8e7cc3"};
+const COLORS={"Food out":"#c4520a","Food cook":"#e67e22","Food fruit":"#f0a030","Food snack":"#f5c46e","Cafe networking":"#a1887f","Cafe working":"#6d4c41","Learning & Assistant":"#808000","Internet & Phone":"#8fb85c","Transport & Fuel":"#8a1a33","Health & Beauty":"#6c3483","Groceries":"#b48ccc","Clothing & Shopping":"#2980b9","Entertainment & Outdoors":"#e3b505","Gifts & Charity":"#b3b8bd","Miscellaneous":"#7f8c8d","Tech Devices":"#138d75","Travel":"#ca6f1e","Subscriptions":"#8e7cc3","Courses and Books":"#808000","Sports":"#27ae60"};
 const DEFAULT_CATS=[["Food out",110],["Food cook",60],["Food fruit",15],["Food snack",65],["Cafe networking",15],["Cafe working",20],["Learning & Assistant",50],["Internet & Phone",15],["Transport & Fuel",30],["Health & Beauty",35],["Groceries",10],["Entertainment & Outdoors",20],["Gifts & Charity",20],["Miscellaneous",20]];
 const GROUP_DEF=[{key:"Food",cap:250,test:c=>/^Food /.test(c)},{key:"Cafe",cap:35,test:c=>/^Cafe /.test(c)},{key:"Groceries + Health",cap:45,test:c=>c==="Groceries"||c==="Health & Beauty"}];
 const ONEOFF_KEYS=new Set(); // empty since 16/12/2026: iPhone and trip one-offs now sit in the yearly budgets
@@ -388,8 +388,7 @@ function rebuild(){
  const ec=((D&&D.cats)||[]).filter(c=>c.type==="Expense");
  CATS=ec.length?ec.map(c=>[c.name,c.base!=null?c.base:c.limit,col(c.name)]):DEFAULT_CATS.map(([c,l])=>[c,l,col(c)]);
  FOOD=GROUP_DEF.flatMap(g=>CATS.filter(c=>g.test(c[0])).map(c=>c[0]));
- const yc=((D&&D.cats)||[]).filter(c=>c.type==="Yearly"),yd=Object.fromEntries(YDEF);
- YCATS=(yc.length?yc.map(c=>[c.name,c.ylimit>0?c.ylimit:(yd[c.name]!=null?yd[c.name]:(c.limit>0?c.limit:0))]):YDEF).map(([c,l])=>[c,l,col(c)]);
+ YCATS=((D&&D.cats)||[]).filter(c=>c.type==="Yearly").map(c=>[c.name,+c.limit||0,col(c.name)]);
  const gs=groups();CAP=Math.round(gs.reduce((a,g)=>a+g.cap,0)+CATS.filter(c=>!gs.some(g=>g.cats.includes(c[0]))).reduce((a,c)=>a+(+c[1]||0),0))||485;
  AGG={};INCOME={};
  for(const t of TX){if(!t[1])continue;const m=t[1].slice(0,7);
