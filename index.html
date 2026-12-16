@@ -407,12 +407,20 @@ function monthSpend(m){
  for(const[c,[s,k,xs,xk]]of Object.entries(AGG[m]||{})){o[c]=excl?s-xs:s;if(isMonthly(c))n+=excl?k-xk:k}
  return{o,n};
 }
-// Group limits auto-rebalance each month: limit = spent + (cap - group spent) x base share; over cap -> base share of the cap
+// Group limits always sum to the group cap. While the group is within its cap: limit = spent + (cap - group spent) x base share.
+// Once the group is over its cap: categories under their base share get limit = spent, and the freed amount goes to the
+// over-base categories in proportion to how far each is over its base (red then shows only the real group overage).
+function groupLimit(g,o,c,l){
+ const gc=CATS.filter(x=>g.cats.includes(x[0])),B=gc.reduce((a,x)=>a+x[1],0),C=g.cap;
+ const S=g.cats.reduce((a,f)=>a+(o[f]||0),0),s=o[c]||0;
+ if(!B)return 0;
+ if(S<=C)return s+(C-S)*l/B;
+ let F=0,O=0;for(const[x,bx]of gc){const sx=o[x]||0,b=C*bx/B;if(sx<b)F+=b-sx;else O+=sx-b}
+ const b=C*l/B;return s<b?s:b+(O?F*(s-b)/O:0);
+}
 function monthLimit(m,c,l){
  const g=groups().find(g=>g.cats.includes(c));if(!g)return l;
- const o=monthSpend(m).o,base=CATS.filter(x=>g.cats.includes(x[0])).reduce((a,x)=>a+x[1],0);
- const spent=g.cats.reduce((a,f)=>a+(o[f]||0),0);
- return spent>g.cap?g.cap*l/base:(o[c]||0)+(g.cap-spent)*l/base;
+ return groupLimit(g,monthSpend(m).o,c,l);
 }
 const lim=(P,c,l)=>P.ms.reduce((a,m)=>a+monthLimit(m,c,l),0);
 const isMonthly=c=>CATS.some(x=>x[0]===c);
@@ -562,20 +570,27 @@ function donut(boxId,rows,cap,onPick){
  box.innerHTML=svg+`<div class="pleg">${leg}<div class="mut" style="padding:6px 4px 0;font-size:12px">Unused allocation: ${f2(unused)} BND · % = share of spending</div></div>`;
  box.querySelectorAll("[data-c]").forEach(el=>el.onclick=()=>onPick(el.dataset.c));
 }
-function yearOf(){return cur==="all"?(MONTHS[MONTHS.length-1]||"").slice(0,4):isRange(cur)?cur.slice(8,12):cur.slice(0,4)}
-const ySpent=(y,c)=>TX.reduce((a,t)=>a+(t[3]==="Expense"&&t[4]===c&&t[1]&&t[1].startsWith(y)?t[10]:0),0);
+// Yearly scope: a single month shows its whole calendar year; "All months" or a From…to range shows every calendar
+// year it touches, with yearly limits x number of years
+function yScope(){
+ const yy=MONTHS.map(m=>+m.slice(0,4));let a,b;
+ if(cur==="all"){a=Math.min(...yy);b=Math.max(...yy)}else if(isRange(cur)){a=+cur.slice(0,4);b=+cur.slice(8,12)}else a=b=+cur.slice(0,4);
+ const ys=[];for(let y=a;y<=b;y++)ys.push(String(y));
+ return{ys,n:ys.length,lab:ys.length>1?`${a}–${b} (${ys.length} years)`:String(a)};
+}
+const ySpent=(Y,c)=>TX.reduce((a,t)=>a+(t[3]==="Expense"&&t[4]===c&&t[1]&&Y.ys.includes(t[1].slice(0,4))?t[10]:0),0);
 function drawPies(P,name){
  $("pieMTitle").textContent=`Monthly categories · ${name}`;
  donut("pieM",CATS.map(([c,l,cl])=>({c,cl,s:P.sp[c]||0,L:lim(P,c,l)})),CAP*P.ms.length,c=>{openCat=c;showAll=false;render();const tr=document.querySelector(`#tbody tr.cat[data-c="${CSS.escape(c)}"]`);if(tr)tr.scrollIntoView({behavior:"smooth",block:"start"})});
- const y=yearOf();
- $("pieYTitle").textContent=`Yearly categories · ${y}`;
- donut("pieY",YCATS.map(([c,l,cl])=>({c,cl,s:ySpent(y,c),L:l})),YCATS.reduce((a,x)=>a+x[1],0),c=>{openY=c;showAll=false;render();const tr=document.querySelector(`#ytbody tr.cat[data-c="${CSS.escape(c)}"]`);if(tr)tr.scrollIntoView({behavior:"smooth",block:"start"})});
+ const Y=yScope();
+ $("pieYTitle").textContent=`Yearly categories · ${Y.lab}`;
+ donut("pieY",YCATS.map(([c,l,cl])=>({c,cl,s:ySpent(Y,c),L:l*Y.n})),YCATS.reduce((a,x)=>a+x[1],0)*Y.n,c=>{openY=c;showAll=false;render();const tr=document.querySelector(`#ytbody tr.cat[data-c="${CSS.escape(c)}"]`);if(tr)tr.scrollIntoView({behavior:"smooth",block:"start"})});
 }
 function renderYearly(){
- const y=yearOf(),YP={ms:MONTHS.filter(m=>m.startsWith(y))};let ts=0,tl=0;
- $("yTitle").textContent=`Yearly budgets ${y}`+(cur!=="all"&&!isRange(cur)?` (whole year)`:"");
- $("ytbody").innerHTML=YCATS.map(([c,l,cl])=>{
-  const s=ySpent(y,c),o=s>l+0.004,p=l>0?Math.min(s/l*100,100):(s>0?100:0),op=openY===c;ts+=s;tl+=l;
+ const Y=yScope(),YP={ms:MONTHS.filter(m=>Y.ys.includes(m.slice(0,4)))};let ts=0,tl=0;
+ $("yTitle").textContent=`Yearly budgets ${Y.lab}`+(cur!=="all"&&!isRange(cur)?` (whole year)`:Y.n>1?`, limits × ${Y.n}`:"");
+ $("ytbody").innerHTML=YCATS.map(([c,l0,cl])=>{
+  const l=l0*Y.n,s=ySpent(Y,c),o=s>l+0.004,p=l>0?Math.min(s/l*100,100):(s>0?100:0),op=openY===c;ts+=s;tl+=l;
   const bar=`<div class="meter"><span style="width:${p}%;background:${o?"var(--crit)":cl}"></span></div>`;
   return `<tr class="cat ${s?"":"zero"}${op?" open":""}" data-c="${esc(c)}" tabindex="0" aria-expanded="${op}"><td><div class="cname"><span class="chev">›</span><span class="sw" style="background:${cl}"></span><b>${esc(c)}</b>${o?'<span class="pill">over</span>':""}</div><div class="narrow-only"><div class="meter mini"><span style="width:${p}%;background:${o?"var(--crit)":cl}"></span></div></div></td><td class="r">${f2(s)}</td><td class="r">${f0(l)}</td><td class="r ${o?"neg":""}">${f2(l-s)}</td><td class="wide-only">${bar}</td></tr>`+(op?`<tr class="drill"><td colspan="5">${drillHtml(c,YP)}</td></tr>`:"")}).join("");
  $("ySpent").textContent=f2(ts);$("yCap").textContent=f0(tl);
